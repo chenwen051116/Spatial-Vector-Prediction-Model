@@ -1,0 +1,55 @@
+# ---- data & generated artifacts (regenerate with data_processing/) ----
+*.jsonl
+out/
+data_v*/
+data/
+converted_datasets/
+downloaded_datasets/
+*_bop/
+housecat6d/
+*.zip
+
+# ---- model checkpoints & adapters ----
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+checkpoints*/
+runs/
+outputs/
+output_*/
+adapter_*/
+norm_stats.json
+
+# ---- logs & eval dumps ----
+*.log
+eval_results*/
+eval_*_results/
+agent_state/
+uploads/
+uploads_v6/
+
+# ---- caches ----
+__pycache__/
+*.py[cod]
+unsloth_compiled_cache/
+.cache/
+*.npy
+
+# ---- LaTeX build artifacts (keep the .pdf and .tex) ----
+*.aux
+*.out
+*.toc
+*.synctex.gz
+report/*.log
+report/*.aux
+
+# ---- env / editor / OS ----
+.venv/
+venv*/
+.env
+.idea/
+.vscode/
+.DS_Store
+*.swp

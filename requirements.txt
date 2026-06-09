@@ -1,0 +1,30 @@
+# ── data_processing/ (process_bop, build_training_set, validate_jsonl) ──
+#   uses the Python standard library only — nothing to install.
+
+# ── VLM fine-tuning & inference (qwen3_vl_spatial/, correction_mlp/) ──
+# Install a CUDA build of torch matching your driver first, e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+torch>=2.3
+unsloth                # 4-bit Qwen3-VL loading + LoRA
+trl>=0.9               # SFTTrainer
+transformers>=4.46
+peft>=0.11
+accelerate>=0.30
+bitsandbytes>=0.43
+datasets>=2.19
+sentencepiece
+pillow
+numpy
+
+# ── V-JEPA experiment (vjepa_qwen/) ──
+timm                   # V-JEPA 2 ViT-H backbone
+
+# ── evaluation & plotting (evaluation/) ──
+matplotlib
+scipy
+tqdm
+
+# ── demo portals & AprilTag tooling (demo/) ──
+flask
+opencv-contrib-python  # SGBM/WLS + AprilTag (cv2.aruco) detection
+pupil-apriltags        # tag36h11 pose estimation (optional, alt to cv2.aruco)

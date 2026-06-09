@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial Vector v2 - 3D Object Localization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        .content {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+        }
+
+        .section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section h2 {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        /* Upload Section */
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        /* Image Preview */
+        .image-preview {
+            margin-top: 20px;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+            max-height: 300px;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .image-preview.show {
+            display: block;
+        }
+
+        /* Input Fields */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        label {
+            font-weight: 600;
+            color: #333;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.95em;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+            width: 100%;
+        }
+
+        input[type="text"]:focus,
+        input[type="file"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Button */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f0f0f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        /* Results Section */
+        .results-container {
+            display: none;
+            gap: 20px;
+        }
+
+        .results-container.show {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .result-card {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .result-item {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .result-value {
+            color: #333;
+            font-family: 'Courier New', monospace;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .vector-visualization {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .vector-arrow {
+            font-size: 3em;
+            margin: 10px 0;
+        }
+
+        .error-message {
+            display: none;
+            background: #fee;
+            border-left: 4px solid #e66;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin: 20px 0;
+            color: #c33;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .error-message h4 {
+            margin-bottom: 8px;
+            color: #c33;
+        }
+
+        .error-details {
+            font-size: 0.9em;
+            overflow-x: auto;
+            background: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 8px;
+            font-family: 'Courier New', monospace;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .success-message {
+            display: none;
+            background: #efe;
+            border-left: 4px solid #6c6;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin: 20px 0;
+            color: #3a3;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stat-box {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        /* Model Info */
+        .model-info {
+            background: #e8ecff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .model-info strong {
+            color: #667eea;
+        }
+
+        .divider {
+            background: linear-gradient(90deg, transparent, #ddd, transparent);
+            height: 1px;
+            margin: 30px 0;
+        }
+
+        .footer {
+            background: #f8f9ff;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .close-btn {
+            background: #f0f0f0;
+            color: #666;
+            padding: 10px 15px;
+            margin-bottom: 20px;
+            width: fit-content;
+            margin-left: auto;
+        }
+
+        .close-btn:hover {
+            background: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🚀 Spatial Vector v2</h1>
+            <p>3D Object Localization & Spatial Prediction</p>
+            <div class="badge">Mean Error: 2.92 cm (BOP) / 3.44 cm (NOCS)</div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Left: Input Section -->
+            <div class="section">
+                <h2>Upload & Configure</h2>
+                
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📸</div>
+                    <div class="upload-text">Drop image here or click to browse</div>
+                    <div class="upload-hint">Supported: JPG, PNG, GIF, WebP • Max 50 MB</div>
+                    <input type="file" id="imageInput" accept="image/*">
+                </div>
+
+                <div class="image-preview" id="imagePreview">
+                    <img id="previewImage" alt="Preview">
+                </div>
+
+                <div class="input-group">
+                    <label>Object Names (optional)</label>
+                    <div class="input-row">
+                        <div>
+                            <label style="margin-bottom: 8px;">Source Object</label>
+                            <input type="text" id="object1Name" placeholder="e.g., cube" value="object_1">
+                        </div>
+                        <div>
+                            <label style="margin-bottom: 8px;">Target Object</label>
+                            <input type="text" id="object2Name" placeholder="e.g., sphere" value="object_2">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" id="predictBtn">🔮 Get Predictions</button>
+                    <button class="btn-secondary" id="clearBtn" style="display: none;">Clear</button>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Analyzing image and extracting spatial features...</div>
+                </div>
+
+                <div class="error-message" id="errorMessage">
+                    <h4>Error</h4>
+                    <div id="errorDetails"></div>
+                </div>
+
+                <div class="success-message" id="successMessage">
+                    ✓ Prediction completed successfully!
+                </div>
+            </div>
+
+            <!-- Right: Results Section -->
+            <div class="section">
+                <h2>Prediction Results</h2>
+                
+                <div class="results-container" id="resultsContainer">
+                    <button class="close-btn" id="closeResultsBtn">✕ Close</button>
+
+                    <!-- Object 1 -->
+                    <div class="result-card">
+                        <h3>📍 Source Object</h3>
+                        <div class="result-item">
+                            <span class="result-label">Name</span>
+                            <span class="result-value" id="result-obj1-name">-</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Position (m)</span>
+                            <span class="result-value" id="result-obj1-pos-m">-</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Position (cm)</span>
+                            <span class="result-value" id="result-obj1-pos-cm">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Object 2 -->
+                    <div class="result-card">
+                        <h3>📌 Target Object</h3>
+                        <div class="result-item">
+                            <span class="result-label">Name</span>
+                            <span class="result-value" id="result-obj2-name">-</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Position (m)</span>
+                            <span class="result-value" id="result-obj2-pos-m">-</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Position (cm)</span>
+                            <span class="result-value" id="result-obj2-pos-cm">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Vector -->
+                    <div class="result-card">
+                        <h3>➡️ Source → Target Vector</h3>
+                        <div class="vector-visualization">
+                            <div style="color: #999;">Source Object</div>
+                            <div class="vector-arrow">↓</div>
+                            <div style="color: #667eea; font-weight: 600;">Spatial Vector</div>
+                            <div class="vector-arrow">↓</div>
+                            <div style="color: #999;">Target Object</div>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Vector (m)</span>
+                            <span class="result-value" id="result-vector-m">-</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Vector (cm)</span>
+                            <span class="result-value" id="result-vector-cm">-</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Distance (m)</span>
+                            <span class="result-value" id="result-distance-m">-</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">Distance (cm)</span>
+                            <span class="result-value" id="result-distance-cm">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-value" id="stat-distance">-</div>
+                            <div class="stat-label">Distance (cm)</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="stat-magnitude">-</div>
+                            <div class="stat-label">Vector Magnitude</div>
+                        </div>
+                    </div>
+
+                    <!-- Model Info -->
+                    <div class="model-info">
+                        <strong>Model:</strong> Spatial Vector v2<br>
+                        <strong>Training:</strong> BOP (4,692) + NOCS (1,800) = 6,492 samples<br>
+                        <strong>Expected Error:</strong> 2.92 cm (in-domain) / 3.44 cm (real-world)<br>
+                        <strong>Architecture:</strong> Qwen3-VL-8B + LoRA
+                    </div>
+                </div>
+
+                <!-- Default message -->
+                <div id="defaultMessage" style="color: #999; text-align: center; padding: 40px 20px;">
+                    <p style="font-size: 1.1em; margin-bottom: 10px;">📊 Upload an image to see results</p>
+                    <p style="font-size: 0.95em;">Results will appear here</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Spatial Vector v2 © 2026 | Based on Qwen3-VL-8B with domain-invariant training</p>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImage = document.getElementById('previewImage');
+        const predictBtn = document.getElementById('predictBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorDetails = document.getElementById('errorDetails');
+        const successMessage = document.getElementById('successMessage');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const defaultMessage = document.getElementById('defaultMessage');
+        const closeResultsBtn = document.getElementById('closeResultsBtn');
+        const object1NameInput = document.getElementById('object1Name');
+        const object2NameInput = document.getElementById('object2Name');
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => {
+            imageInput.click();
+        });
+
+        // File input change
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                displayImage(file);
+            }
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                imageInput.files = e.dataTransfer.files;
+                displayImage(file);
+            }
+        });
+
+        function displayImage(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                imagePreview.classList.add('show');
+                predictBtn.style.display = 'block';
+                clearBtn.style.display = 'block';
+                predictBtn.disabled = false;
+                hideResults();
+                hideError();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Clear button
+        clearBtn.addEventListener('click', () => {
+            imageInput.value = '';
+            imagePreview.classList.remove('show');
+            previewImage.src = '';
+            predictBtn.style.display = 'none';
+            clearBtn.style.display = 'none';
+            hideResults();
+            hideError();
+        });
+
+        // Close results button
+        closeResultsBtn.addEventListener('click', () => {
+            hideResults();
+        });
+
+        // Predict button
+        predictBtn.addEventListener('click', async () => {
+            if (!imageInput.files[0]) {
+                showError('Please select an image first');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', imageInput.files[0]);
+            formData.append('object_1_name', object1NameInput.value || 'object_1');
+            formData.append('object_2_name', object2NameInput.value || 'object_2');
+
+            predictBtn.disabled = true;
+            showLoading();
+            hideError();
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Prediction failed');
+                }
+
+                displayResults(data);
+                showSuccess();
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                hideLoading();
+                predictBtn.disabled = false;
+            }
+        });
+
+        function showLoading() {
+            loading.classList.add('show');
+        }
+
+        function hideLoading() {
+            loading.classList.remove('show');
+        }
+
+        function showError(message) {
+            errorDetails.innerHTML = message;
+            errorMessage.classList.add('show');
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+
+        function showSuccess() {
+            successMessage.classList.add('show');
+            setTimeout(() => {
+                successMessage.classList.remove('show');
+            }, 3000);
+        }
+
+        function displayResults(data) {
+            // Object 1
+            document.getElementById('result-obj1-name').textContent = data.object_1.name;
+            document.getElementById('result-obj1-pos-m').textContent = data.object_1.translation.description;
+            document.getElementById('result-obj1-pos-cm').textContent = data.object_1.translation_cm.description;
+
+            // Object 2
+            document.getElementById('result-obj2-name').textContent = data.object_2.name;
+            document.getElementById('result-obj2-pos-m').textContent = data.object_2.translation.description;
+            document.getElementById('result-obj2-pos-cm').textContent = data.object_2.translation_cm.description;
+
+            // Vector
+            document.getElementById('result-vector-m').textContent = data.vector.source_to_target.description;
+            document.getElementById('result-vector-cm').textContent = data.vector.source_to_target_cm.description;
+            document.getElementById('result-distance-m').textContent = data.distance.meters + ' m';
+            document.getElementById('result-distance-cm').textContent = data.distance.centimeters + ' cm';
+
+            // Stats
+            document.getElementById('stat-distance').textContent = data.distance.centimeters + ' cm';
+            const magnitude = Math.sqrt(
+                data.vector.source_to_target.x ** 2 +
+                data.vector.source_to_target.y ** 2 +
+                data.vector.source_to_target.z ** 2
+            );
+            document.getElementById('stat-magnitude').textContent = (magnitude * 100).toFixed(2) + ' cm';
+
+            showResults();
+        }
+
+        function showResults() {
+            defaultMessage.style.display = 'none';
+            resultsContainer.classList.add('show');
+        }
+
+        function hideResults() {
+            defaultMessage.style.display = 'block';
+            resultsContainer.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
